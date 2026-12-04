@@ -1,0 +1,236 @@
+
+openapi: 3.1.0
+
+info:
+  title: Ticket Management API
+  description: API for managing users, support tickets and comments
+  version: 1.0.0
+
+servers:
+  - url: http://127.0.0.1:8000
+
+paths:
+  /users:
+    post:
+      summary: Create a user
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserCreate'
+      responses:
+        '201':
+          description: User created
+        '422':
+          description: Validation error
+
+    get:
+      summary: List users
+      operationId: listUsers
+      responses:
+        '200':
+          description: Users retrieved
+
+  /users/{user_id}:
+    get:
+      summary: Get user by ID
+      operationId: getUser
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: User retrieved
+        '404':
+          description: User not found
+
+  /tickets:
+    post:
+      summary: Create a ticket
+      operationId: createTicket
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketCreate'
+      responses:
+        '201':
+          description: Ticket created
+        '422':
+          description: Validation error
+
+    get:
+      summary: List tickets with filtering and pagination
+      operationId: listTickets
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [Open, InProgress, Closed]
+        - name: priority
+          in: query
+          schema:
+            type: string
+            enum: [Low, Medium, High]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 100
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+            minimum: 0
+      responses:
+        '200':
+          description: Paginated ticket list
+
+  /tickets/{ticket_id}:
+    get:
+      summary: Get ticket by ID
+      operationId: getTicket
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      responses:
+        '200':
+          description: Ticket retrieved
+        '404':
+          description: Ticket not found
+
+    patch:
+      summary: Partially update a ticket
+      operationId: updateTicket
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketUpdate'
+      responses:
+        '200':
+          description: Ticket updated
+        '404':
+          description: Ticket not found
+        '422':
+          description: Validation error
+
+    delete:
+      summary: Delete a ticket
+      operationId: deleteTicket
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      responses:
+        '204':
+          description: Ticket deleted
+        '404':
+          description: Ticket not found
+
+  /tickets/{ticket_id}/comments:
+    post:
+      summary: Add a comment to a ticket
+      operationId: createComment
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentCreate'
+      responses:
+        '201':
+          description: Comment created
+        '404':
+          description: Ticket not found
+        '422':
+          description: Validation error
+
+    get:
+      summary: List comments for a ticket
+      operationId: listComments
+      parameters:
+        - $ref: '#/components/parameters/TicketId'
+      responses:
+        '200':
+          description: Comments retrieved
+        '404':
+          description: Ticket not found
+
+components:
+  parameters:
+    TicketId:
+      name: ticket_id
+      in: path
+      required: true
+      schema:
+        type: integer
+
+  schemas:
+    UserCreate:
+      type: object
+      required: [name, email]
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 100
+        email:
+          type: string
+          format: email
+
+    TicketCreate:
+      type: object
+      required: [title, description, priority, user_id]
+      properties:
+        title:
+          type: string
+          minLength: 3
+          maxLength: 150
+        description:
+          type: string
+        priority:
+          type: string
+          enum: [Low, Medium, High]
+        user_id:
+          type: integer
+
+    TicketUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        title:
+          type: string
+          minLength: 3
+          maxLength: 150
+        description:
+          type: string
+        status:
+          type: string
+          enum: [Open, InProgress, Closed]
+        priority:
+          type: string
+          enum: [Low, Medium, High]
+
+    CommentCreate:
+      type: object
+      required: [user_id, content]
+      properties:
+        user_id:
+          type: integer
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
